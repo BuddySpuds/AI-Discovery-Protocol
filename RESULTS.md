@@ -198,6 +198,26 @@ And for the search path that Cloudflare introduced on 25 November 2026:
   not serve it. A probe would have been recorded: 288 requests in the window
   were answered `404` and logged.
 
+### A site on the platform that introduced the search path
+
+On 30 November 2026 the audit tool
+([adp-audit-cli](https://github.com/BuddySpuds/adp-audit-cli) 0.3.0) was run
+against two pages of Cloudflare's developer documentation,
+`developers.cloudflare.com`, where Cloudflare says Search for Agents is
+switched on.
+
+| Check | Result on both pages |
+|---|---|
+| Markdown copy at its own URL, linked from the page body (Level 1) | Yes |
+| Markdown at the page URL when the request prefers it, with `Vary: Accept` | Yes |
+| `agent:endpoint` tag in the page head | Yes |
+| `/.well-known/search` answers a query | Yes |
+
+So on that site the linked copy and the newer platform features sit side by
+side. This is two pages of one site, checked once. It does not show that the
+platform features add a linked copy for other sites; the documentation for
+them does not say they do.
+
 Limits specific to this section:
 
 - **Seventeen days, one site.** The search convention was five days old when
