@@ -1,11 +1,12 @@
-# AI Discovery Protocol (ADP) v3.1
+# AI Discovery Protocol (ADP) v3.2
 
 [![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-3.1-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-3.2-green.svg)](CHANGELOG.md)
 [![Measured results](https://img.shields.io/badge/Results-measured-orange.svg)](RESULTS.md)
 
 An open standard for publishing a website so that AI crawlers and agents can
-read it. Version 3.1 is rebuilt around what crawler logs show they fetch.
+read it. Version 3.1 rebuilt it around what crawler logs show they fetch.
+Version 3.2 adds, as optional, two things hosting platforms now provide.
 
 ---
 
@@ -45,6 +46,19 @@ entry point. Crawlers requested it 30 times in those 30 days. They requested
 the per-page markdown copies 5,290 times. The protocol now follows the
 behaviour. Full tables, method and limits: [RESULTS.md](RESULTS.md).
 
+## Platform features
+
+Some platforms now do part of this for a site. Cloudflare serves markdown at
+the page URL when a request asks for it (Markdown for Agents), and a search
+endpoint for agents at `/.well-known/search` (Search for Agents, in beta).
+Version 3.2 names both as optional parts of the protocol, credited to that
+platform, so that they are audited and logged under one name.
+
+They sit beside Level 1 and do not replace it. A linked copy at its own URL
+works on any host, behind any cache, and for crawlers that follow body links
+without sending an `Accept` header. See sections 3.8 and 4.10 of the
+[specification](SPECIFICATION.md).
+
 ADP does not promise citations. It describes how to publish content in a form
 crawlers demonstrably fetch, and how to measure whether they do.
 
@@ -71,6 +85,7 @@ crawlers demonstrably fetch, and how to measure whether they do.
 | `crawl_allowed` | Required | robots.txt does not block AI crawlers from the page or from its markdown copy. |
 | `sitemap_listing` | Recommended | The markdown copy is listed in a sitemap: the main one, or a dedicated sitemap for copies when the copies are marked noindex. |
 | `alternate_link` | Recommended | The page head carries `<link rel="alternate" type="text/markdown">` pointing at the copy. |
+| `same_url_markdown` | Optional | A request for the page whose Accept header prefers text/markdown is answered with the markdown copy at the page URL, with Vary: Accept. The copy at its own URL and the body link are still required. |
 <!-- registry:page:end -->
 
 A content page is any page whose text you want an AI system to be able to
@@ -91,6 +106,7 @@ read and quote: an article, a release, a product page, a reference entry.
 | 2 | `/knowledge-graph.json` | Optional | Schema.org entity catalogue as JSON-LD |
 | 2 | `/.well-known/ai.json` | Optional | Well-known pointer to the meta-index |
 | 2 | `/opensearch.xml` | Optional | OpenSearch description of the site search |
+| 2 | `/.well-known/search` | Optional | Site search for agents that answers with retrieved content in markdown (the convention of Cloudflare Search for Agents) |
 | 3 | `/feed.json` | Optional | JSON Feed of recent content |
 | 3 | `/rss.xml` | Optional | RSS feed of recent content |
 | 3 | `/updates.json` | Optional | Recent changes |
