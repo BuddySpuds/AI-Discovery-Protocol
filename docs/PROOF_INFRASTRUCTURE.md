@@ -557,5 +557,5 @@ Live proof infrastructure at Pressonify.ai:
 
 ---
 
-*AI Discovery Protocol v3.1 - Measurement*
+*AI Discovery Protocol v3.2 - Measurement*
 *Maintained by [Pressonify](https://pressonify.ai)*
