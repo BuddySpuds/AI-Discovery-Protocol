@@ -642,7 +642,7 @@ measured.
 **Security.** The endpoint is public and each query costs the site work, so
 rate limiting (section 7.2) applies.
 
-**Evidence.** The reference site does not serve this endpoint. In the 18 days
+**Evidence.** The reference site does not serve this endpoint. In the 17 days
 to 30 November 2026 no crawler requested the path, and requests that fail are
 logged there. The convention was five days old at the end of that window. A
 site SHOULD measure (section 9) before building it.
