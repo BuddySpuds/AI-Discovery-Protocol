@@ -127,6 +127,14 @@ and the reference implementation read the same file.
 
 ---
 
+## What comes next
+
+Ideas for future versions, with what prompted each and what would have to
+be true before it is built, are in [ROADMAP.md](ROADMAP.md). None is
+committed.
+
+---
+
 ## Check a site
 
 [adp-audit-cli](https://github.com/BuddySpuds/adp-audit-cli) reads the
