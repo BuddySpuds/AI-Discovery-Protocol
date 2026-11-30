@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.2] - 2026-11-30
+
+### Compatibility revision
+
+Hosting platforms have begun to provide two things this protocol is about:
+markdown served at the page URL on request, and a site search endpoint for
+agents. Cloudflare released both to all its customers, the second in beta on
+25 November 2026. This release names them, so a site, an audit and a log
+describe them the same way, and states the evidence for each.
+
+Numbered 3.2 because nothing that was required changes. A 3.1 site conforms
+to 3.2 as it stands.
+
+### Added
+
+- Section 3.8 and page requirement `same_url_markdown` (optional): a request
+  that prefers `text/markdown` MAY be answered with the markdown copy at the
+  page URL, with `Vary: Accept`. The copy at its own URL and the body link
+  stay required. A response from behind a cache that does not key on
+  `Accept` MUST be marked `private` or `no-store`.
+- Section 4.10 and endpoint `/.well-known/search` (optional, Level 2): the
+  search path and the `agent:` page tags of Cloudflare Search for Agents,
+  recorded as that platform's convention.
+- Section 2.3: where a platform ships a convention already in use, ADP names
+  it and says whose it is, rather than define a second one.
+- Section 9.1: log which form was served.
+- RESULTS.md: requests that prefer markdown, 13 to 30 November 2026.
+
+### Not changed
+
+- Level 1. A platform feature that serves markdown at the page URL does not
+  by itself meet `markdown_copy` or `body_link`: crawlers that follow body
+  links and caches that ignore `Accept` are the reason both stay.
+
 ## [3.1] - 2026-11-13
 
 ### Evidence revision

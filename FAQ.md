@@ -25,6 +25,29 @@ a month of logs it was requested 30 times, while per-page markdown copies
 were requested 5,290 times. A required file that crawlers do not fetch was
 the wrong thing to require.
 
+## How does ADP relate to Cloudflare's Markdown for Agents and Search for Agents?
+
+They are platform features that do two things the protocol describes.
+Version 3.2 lists both as optional and credits the convention to Cloudflare:
+markdown at the page URL when a request prefers it (section 3.8), and a
+search endpoint at `/.well-known/search` advertised by `agent:` page tags
+(section 4.10). ADP does not define or control either, and Search for Agents
+was in beta when 3.2 was written.
+
+Switching them on does not by itself meet Level 1. Level 1 asks for a copy at
+its own URL, linked from the page body, because that works on any host and
+for crawlers that send no `Accept` header. On the reference site a page held
+in the edge cache is answered as HTML whatever the request asks for.
+
+## Is there evidence that agents ask for markdown or use a search endpoint?
+
+Some, for the first. On the reference site, in the 17 days to 30 November
+2026, 12.5% of crawler requests preferred markdown. They came from three
+clients, and no large search or assistant crawler sent one. None, yet, for
+the second: no crawler requested `/.well-known/search` in that window, five
+days after the convention appeared. Figures and limits are in
+[RESULTS.md](RESULTS.md).
+
 ## Should I still publish llms.txt, ai-discovery.json and a knowledge graph?
 
 They are optional. They cost little to serve once generated, and crawler

@@ -1,10 +1,10 @@
-# AI Discovery Protocol (ADP) v3.1
+# AI Discovery Protocol (ADP) v3.2
 
 ## Complete Specification
 
 **Status:** Production Specification
-**Version:** 3.1
-**Published:** November 13, 2026
+**Version:** 3.2
+**Published:** November 30, 2026
 **Author:** Pressonify.ai
 **License:** MIT License
 
@@ -42,6 +42,17 @@ and rarely fetch root discovery files ([RESULTS.md](RESULTS.md)). So v3.1:
   **registry**, `registry/adp-registry.json`, which this document, the audit
   tool and the reference implementation all read.
 
+ADP v3.2 is a compatibility revision. It changes nothing that is required. It
+adds two optional surfaces that hosting platforms have begun to provide, so
+that a site, an audit and a log all name them the same way:
+
+- **markdown at the page URL**, served when a request asks for it
+  (section 3.8);
+- **a search endpoint for agents** at `/.well-known/search`, with the page
+  tags that advertise it (section 4.10).
+
+A v3.1 site is a v3.2 site without change.
+
 ADP makes no claim that conformance produces citations. It specifies a way to
 publish and a way to measure.
 
@@ -67,7 +78,10 @@ The key words MUST, SHOULD and MAY are used as in RFC 2119.
 - Markdown for page copies, `robots.txt` (RFC 9309) and the sitemap protocol
   for discovery.
 - Schema.org vocabularies and JSON-LD for entities.
-- Standard HTTP headers.
+- Standard HTTP headers, and HTTP content negotiation (RFC 9110) for
+  markdown at the page URL.
+- Where a platform ships a convention that sites and agents already use, ADP
+  names it and says whose it is, rather than define a second one.
 
 ### 2.4 One registry
 - Levels, page requirements and endpoints are defined once, in
@@ -99,6 +113,7 @@ For each content page:
 | `crawl_allowed` | Required | robots.txt does not block AI crawlers from the page or from its markdown copy. |
 | `sitemap_listing` | Recommended | The markdown copy is listed in a sitemap: the main one, or a dedicated sitemap for copies when the copies are marked noindex. |
 | `alternate_link` | Recommended | The page head carries `<link rel="alternate" type="text/markdown">` pointing at the copy. |
+| `same_url_markdown` | Optional | A request for the page whose Accept header prefers text/markdown is answered with the markdown copy at the page URL, with Vary: Accept. The copy at its own URL and the body link are still required. |
 <!-- registry:page:end -->
 
 And for the site:
@@ -214,6 +229,46 @@ Crawler
    +--> GET /news/dublin-office.md    (the copy)
 ```
 
+### 3.8 Markdown at the page URL (optional)
+
+Some clients ask for markdown at the page's own URL by putting
+`text/markdown` first in the `Accept` header. A site MAY answer such a
+request with the markdown copy.
+
+```
+GET /news/dublin-office
+Accept: text/markdown, text/html;q=0.9
+
+200 OK
+Content-Type: text/markdown; charset=utf-8
+Vary: Accept
+```
+
+- **When.** Only when `text/markdown` is the type the request prefers. A
+  request that prefers `text/html`, or states no preference, gets the page.
+- **Response.** `200`, `Content-Type: text/markdown`, the same content as
+  the copy (section 3.2), and `Vary: Accept`.
+- **In addition, not instead.** The copy at its own URL and the body link
+  stay required. A crawler that works from extracted body text sends no such
+  header, and a shared cache may answer before the site sees the request.
+- **Caches.** A shared cache that does not key on `Accept` hands one stored
+  response to every client. Unless the site has confirmed that its cache
+  keys on `Accept`, the markdown response MUST carry `Cache-Control: private`
+  or `no-store`, so that a browser is never served markdown. On such a site
+  a page held in the cache is answered as HTML whatever the request asked
+  for.
+- **Search indexing.** As for the copy: `X-Robots-Tag: noindex, follow`, and
+  a `Link: <page URL>; rel="canonical"` header.
+- **Platform features.** A hosting or CDN feature that does this for the
+  site meets this section. Cloudflare's Markdown for Agents is one. Such a
+  feature does not by itself meet `markdown_copy` or `body_link`.
+
+This is optional because the evidence is narrow. On the reference site, in
+the 17 days to 30 November 2026, 12.5% of crawler requests preferred
+markdown, and they came from three clients. No large search or assistant
+crawler sent one ([RESULTS.md](RESULTS.md)). The reference site records the
+header and does not yet answer it.
+
 ---
 
 ## 4. Optional Endpoint Specifications
@@ -233,6 +288,7 @@ The registry lists every endpoint the protocol defines:
 | 2 | `/knowledge-graph.json` | Optional | Schema.org entity catalogue as JSON-LD |
 | 2 | `/.well-known/ai.json` | Optional | Well-known pointer to the meta-index |
 | 2 | `/opensearch.xml` | Optional | OpenSearch description of the site search |
+| 2 | `/.well-known/search` | Optional | Site search for agents that answers with retrieved content in markdown (the convention of Cloudflare Search for Agents) |
 | 3 | `/feed.json` | Optional | JSON Feed of recent content |
 | 3 | `/rss.xml` | Optional | RSS feed of recent content |
 | 3 | `/updates.json` | Optional | Recent changes |
@@ -273,7 +329,7 @@ are not observed using it that way.
 
 ```json
 {
-  "version": "3.1",
+  "version": "3.2",
   "generatedAt": "2026-01-08T12:00:00Z",
   "website": {
     "url": "https://example.com",
@@ -540,6 +596,59 @@ Webhook registration endpoint for real-time updates.
 
 ---
 
+### 4.10 `/.well-known/search` (Optional, Level 2)
+
+A search endpoint that an agent can query instead of crawling pages. The path
+and the page tags below are the convention of Cloudflare's Search for Agents,
+released in beta on 25 November 2026. ADP records the convention so that
+sites, audits and logs name it the same way. ADP does not define or control
+it, and it may change.
+
+**Request:**
+
+```
+GET /.well-known/search?q=opening+hours+dublin+office
+```
+
+**Response:** `200`, `Content-Type: text/markdown`. Retrieved passages from
+the site's own pages, each with the URL of the page it came from. It is not a
+generated answer.
+
+```markdown
+# Search results for: "opening hours dublin office"
+
+## /news/dublin-office (score: 0.951)
+
+Example Corporation today opened an office in Dublin...
+```
+
+- Each result MUST name the URL of the page it was taken from.
+- The endpoint MUST return only content the site already publishes on a
+  crawlable page.
+
+**Advertising the endpoint.** Pages carry these tags in the head:
+
+```html
+<meta name="agent:instructions" content="Use this search API to find content across this site. Results are returned in Markdown.">
+<meta name="agent:endpoint" content="https://example.com/.well-known/search?q={query}">
+<meta name="agent:method" content="GET">
+<meta name="agent:documentation" content="https://example.com/docs/search">
+```
+
+A site on any host MAY serve the same path and tags. Whether agents look for
+them on a site that is not on the platform that introduced them has not been
+measured.
+
+**Security.** The endpoint is public and each query costs the site work, so
+rate limiting (section 7.2) applies.
+
+**Evidence.** The reference site does not serve this endpoint. In the 17 days
+to 30 November 2026 no crawler requested the path, and requests that fail are
+logged there. The convention was five days old at the end of that window. A
+site SHOULD measure (section 9) before building it.
+
+---
+
 ## 5. HTTP Headers
 
 Markdown copies and optional endpoints SHOULD include these headers:
@@ -760,6 +869,7 @@ For every request whose user agent matches a known AI or search crawler, log:
 - the crawler name and operator;
 - the path requested, and the response status;
 - the `Accept` header, which shows whether the client asked for markdown;
+- which form was served, where the site answers such requests (section 3.8);
 - the time.
 
 Group paths by level using the registry: markdown copies, core files
@@ -978,6 +1088,18 @@ Content-Type: application/json
 
 ## 11. Migration Guide
 
+### From v3.1 to v3.2
+
+Nothing is required. A v3.1 site conforms to v3.2 as it stands.
+
+1. **If you keep `/ai-discovery.json`,** set `"version": "3.2"`.
+2. **Sync your copy of the registry,** so your logs classify requests for
+   `/.well-known/search`.
+3. **Optionally answer requests that prefer markdown** at the page URL
+   (section 3.8). Read the note on caches first.
+4. **Optionally serve `/.well-known/search`** (section 4.10), or switch on a
+   platform feature that does.
+
 ### From v3.0 to v3.1
 
 v3.1 changes what is required, so a v3.0 site is not automatically a v3.1
@@ -1031,7 +1153,7 @@ Level 1 site.
 
 ### Backwards Compatibility
 
-The optional endpoints in v3.1 keep the v3.0 formats, which were backwards compatible with v2.1 and v1.0:
+The optional endpoints in v3.1 and v3.2 keep the v3.0 formats, which were backwards compatible with v2.1 and v1.0:
 - v2.1 clients can read v3.0 responses (ignore MCP fields)
 - v3.0 servers can serve v2.1 clients (core fields unchanged)
 - MCP endpoints are optional - not required for compliance
@@ -1049,6 +1171,8 @@ The optional endpoints in v3.1 keep the v3.0 formats, which were backwards compa
 - [llms.txt](https://llmstxt.org) - Context document format
 - [IndexNow](https://www.indexnow.org) - Change notification for search engines
 - [HTTP Caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching) - Cache headers
+- [HTTP Semantics, section 12](https://www.rfc-editor.org/rfc/rfc9110#section-12) - Content negotiation (RFC 9110)
+- [Cloudflare Search for Agents](https://developers.cloudflare.com/ai-search/how-to/search-for-agents/) - The `/.well-known/search` path and `agent:` page tags (read 30 November 2026)
 
 ---
 
@@ -1058,5 +1182,5 @@ This specification is released under the MIT License.
 
 ---
 
-*AI Discovery Protocol v3.0 - January 2026*
+*AI Discovery Protocol v3.2 - November 2026*
 *Maintained by [Pressonify](https://pressonify.ai)*

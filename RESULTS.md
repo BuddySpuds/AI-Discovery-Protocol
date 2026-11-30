@@ -1,6 +1,6 @@
 # What AI crawlers read: measured results
 
-**Updated:** 13 November 2026
+**Updated:** 30 November 2026 (the section on requests that prefer markdown; the rest is as of 13 November 2026)
 **Source:** request logs of [pressonify.ai](https://pressonify.ai), the reference implementation
 **Window:** 14 October to 12 November 2026 (30 days, UTC)
 **Sample:** 22,168 requests from 18 crawlers, identified by user agent
@@ -152,6 +152,62 @@ warnings). They stayed linked from each page body.
 
 The body link carries discovery. Level 1 therefore requires the body link and
 only recommends a sitemap listing and the head link.
+
+---
+
+## Requests that prefer markdown
+
+**Window:** 13 November 14:12 UTC to 30 November 13:11 UTC, 2026 (17 days)
+**Sample:** 22,036 requests from 20 crawlers. This window starts when the
+reference site began recording the `Accept` header, and it leaves out 254
+requests from addresses that failed a check against the operator's published
+ranges.
+
+A request "prefers markdown" when `text/markdown` is the first type in its
+`Accept` header. The reference site records the header and answers with the
+HTML page; it does not yet serve markdown at the page URL.
+
+| Crawler | Operator | Requests | Prefer markdown | Of those, for an HTML page | Of those, for a markdown copy |
+|---|---|---:|---:|---:|---:|
+| ShapBot | Not identified | 2,141 | 2,130 | 1,340 | 752 |
+| ExaSearchBot | Exa | 648 | 602 | 580 | 8 |
+| Claude-User | Anthropic | 1,874 | 17 | 17 | 0 |
+| All 17 others | | 17,373 | 0 | 0 | 0 |
+| **Total** | | **22,036** | **2,749 (12.5%)** | **1,937** | **760** |
+
+The rest of each "prefer markdown" count was for text and data files.
+
+What this shows:
+
+1. **A minority of clients ask for markdown at the page URL.** One request in
+   eight, from three clients.
+2. **No large search or assistant crawler asks.** GPTBot, OAI-SearchBot,
+   ChatGPT-User, PerplexityBot, ClaudeBot, Googlebot, Bingbot and
+   Meta-ExternalAgent sent 14,543 requests between them and none preferred
+   markdown.
+3. **The same client does both.** ShapBot asked for markdown on HTML pages
+   and also fetched 752 copies by their own URLs, which it found through
+   page links or the sitemap of copies.
+4. **Claude-User's count is mostly not page reading.** 1,832 of its 1,874
+   requests were calls to the site's Model Context Protocol server. It
+   fetched 42 pages and preferred markdown on 17 of them.
+
+And for the search path that Cloudflare introduced on 25 November 2026:
+
+- **`/.well-known/search` was requested 0 times.** The reference site does
+  not serve it. A probe would have been recorded: 288 requests in the window
+  were answered `404` and logged.
+
+Limits specific to this section:
+
+- **Seventeen days, one site.** The search convention was five days old when
+  the window closed.
+- **A cache sits in front of the site.** It does not key on `Accept`, so on
+  cached pages a request that prefers markdown would be answered from the
+  cache as HTML even if the site served markdown. Tested on 30 November 2026.
+- **None of the three clients is checked against published address ranges**
+  on the reference site, so their requests are identified by user agent
+  only.
 
 ---
 
